@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>피하기 게임</title>
+<style>
+  body { margin: 0; background: #111; color: #fff; font-family: sans-serif;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
+  canvas { background: #222; border: 2px solid #555; border-radius: 8px; }
+  p { margin: 8px; }
+</style>
+</head>
+<body>
+<p>← → 방향키로 움직여 떨어지는 블록을 피하세요!</p>
+<canvas id="c" width="400" height="500"></canvas>
+<p id="info">스페이스바로 시작</p>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), info = document.getElementById('info');
+const W = cv.width, H = cv.height;
+let player, blocks, score, best = 0, running = false, keys = {}, frame;
+
+function reset() {
+  player = { x: W / 2 - 20, y: H - 40, w: 40, h: 20 };
+  blocks = []; score = 0; frame = 0; running = true;
+  info.textContent = '';
+  requestAnimationFrame(loop);
+}
+
+addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.key === ' ' && !running) reset();
+});
+addEventListener('keyup', e => keys[e.key] = false);
+
+function loop() {
+  if (!running) return;
+  frame++;
+  if (keys['ArrowLeft'])  player.x = Math.max(0, player.x - 6);
+  if (keys['ArrowRight']) player.x = Math.min(W - player.w, player.x + 6);
+
+  const speed = 3 + score / 300;
+  if (frame % Math.max(10, 40 - Math.floor(score / 100)) === 0) {
+    const w = 20 + Math.random() * 40;
+    blocks.push({ x: Math.random() * (W - w), y: -20, w, h: 20 });
+  }
+  blocks.forEach(b => b.y += speed);
+  blocks = blocks.filter(b => b.y < H);
+
+  for (const b of blocks) {
+    if (b.x < player.x + player.w && b.x + b.w > player.x &&
+        b.y < player.y + player.h && b.y + b.h > player.y) {
+      running = false;
+      best = Math.max(best, score);
+      info.textContent = `게임 오버! 점수 ${score} (최고 ${best}) — 스페이스바로 다시 시작`;
+    }
+  }
+  score++;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#4fc3f7';
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+  ctx.fillStyle = '#ef5350';
+  blocks.forEach(b => ctx.fillRect(b.x, b.y, b.w, b.h));
+  ctx.fillStyle = '#fff';
+  ctx.font = '18px sans-serif';
+  ctx.fillText('점수: ' + score, 10, 25);
+
+  if (running) requestAnimationFrame(loop);
+}
+
+ctx.fillStyle = '#fff'; ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
+ctx.fillText('스페이스바를 눌러 시작', W / 2, H / 2);
+ctx.textAlign = 'left';
+</script>
+</body>
+</html>
